@@ -61,19 +61,6 @@ class Hand:
         return "HAND"
 
 
-def parse_hands(result, min_conf=0.35):
-    hands = []
-    if result.keypoints is None or result.boxes is None:
-        return hands
-    kps = result.keypoints.xy.cpu().numpy()
-    confs = result.boxes.conf.cpu().numpy()
-    for kp, c in zip(kps, confs):
-        if c < min_conf:
-            continue
-        hands.append(Hand(kp, float(c)))
-    return hands
-
-
 class GestureState:
     """Smooths gesture inputs into stable hologram parameters."""
 

@@ -11,10 +11,9 @@ import time
 
 import cv2
 import numpy as np
-from ultralytics import YOLO
-
 import gestures as G
 import hologram as H
+from hand_pose import HandPose
 
 BONES = [(0, 1), (1, 2), (2, 3), (3, 4),
          (0, 5), (5, 6), (6, 7), (7, 8),
@@ -63,9 +62,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default="0", help="webcam index or video path")
     ap.add_argument("--output", default="", help="write annotated video here")
-    ap.add_argument("--model", default="models/yolo26_hand_pose.pt")
+    ap.add_argument("--model", default="models/yolo26_hand_pose_fp32.onnx")
     ap.add_argument("--conf", type=float, default=0.20)
-    ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--layout", choices=["overlay", "split"], default="overlay",
                     help="overlay on the camera, or camera on top and a dark hologram panel below")
     ap.add_argument("--max-frames", type=int, default=0)
@@ -74,7 +72,7 @@ def main():
 
     if not os.path.exists(args.model):
         raise SystemExit(f"model not found: {args.model}  (run: python download_model.py)")
-    model = YOLO(args.model)
+    model = HandPose(args.model)
 
     src = int(args.source) if args.source.isdigit() else args.source
     cap = cv2.VideoCapture(src)
@@ -113,8 +111,7 @@ def main():
             if args.max_frames and n > args.max_frames:
                 break
 
-            res = model.predict(frame, conf=args.conf, imgsz=args.imgsz, verbose=False)[0]
-            hands = G.parse_hands(res, min_conf=max(0.2, args.conf))
+            hands = [G.Hand(r["kps"], r["conf"]) for r in model.predict(frame, conf=args.conf)]
             st.update(hands, cam_w, cam_h, dt=1.0 / fps_in)
 
             if args.layout == "split":
